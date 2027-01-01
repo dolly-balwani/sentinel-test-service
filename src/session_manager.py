@@ -1,12 +1,14 @@
 class SessionManager:
-    def __init__(self):
-        # BUG: Unbounded global dictionary grows forever on every login, causing memory leak and OOM crash
+    def __init__(self, max_sessions: int = 1000):
+        self.max_sessions = max_sessions
         self.sessions = {}
-
-    def create_session(self, user_id: str, session_data: dict) -> str:
-        session_id = f"sess_{user_id}_{len(self.sessions) + 1}"
-        self.sessions[session_id] = session_data  # Never cleaned up or capped
-        return session_id
-
-    def get_session(self, session_id: str):
+    
+    def add_session(self, session_id, data):
+        # Evict the oldest session if we have reached the maximum allowed sessions
+        if len(self.sessions) >= self.max_sessions:
+            oldest_key = next(iter(self.sessions))
+            del self.sessions[oldest_key]
+        self.sessions[session_id] = data
+    
+    def get_session(self, session_id):
         return self.sessions.get(session_id)
